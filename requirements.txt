@@ -1,0 +1,7 @@
+numpy
+pandas
+scipy
+scikit-learn
+pyabc==0.13.1
+torch          # abi.py only
+matplotlib     # figures only

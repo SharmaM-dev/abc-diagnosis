@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMC-ABC for diagnostic inference — interactive demonstrator</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#FAFBFC;--card:#F2F5F9;--ink:#0E2240;--body:#2F3B4C;--muted:#5A6678;--rule:#C9D3DF;
+  --red:#B5121B;--on-red:#FAFBFC;--tint:#FBE8EA;--track:#E1E7EF;--mark:#F6E3A6;
+  --c0:#8F1526;--c1:#5F82B5;--c2:#D9B44A;
+  --serif:'Times New Roman',Times,serif;
+  --sans:'Times New Roman',Times,serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--body);font-family:var(--sans);font-size:16px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1880px;margin:0 auto;padding:22px 28px 28px}
+
+/* header */
+.top{display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px}
+.top h1{font-family:var(--serif);font-weight:500;font-size:clamp(28px,2.6vw,44px);line-height:1.05;margin:0;color:var(--ink)}
+.top p{margin:6px 0 0;max-width:72ch;color:var(--body)}
+.top p.caveat{font-size:14px;color:var(--ink);background:var(--tint);border-left:4px solid var(--red);padding:6px 10px;border-radius:0 6px 6px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1.5px solid var(--ink);background:transparent;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn.primary{background:var(--red);border-color:var(--red);color:var(--on-red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:not(:disabled):hover{transform:translateY(-1px)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:18px 0 18px;position:relative}
+.pipe::before{content:"";position:absolute;left:3%;right:3%;top:21px;height:2px;background:var(--rule)}
+.stage{position:relative;background:none;border:0;padding:0 6px;text-align:center;cursor:pointer;color:var(--muted)}
+.stage .n{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--card);border:2px solid var(--rule);font-family:var(--serif);font-size:20px;font-weight:600;color:var(--muted);position:relative;transition:background .25s,border-color .25s,color .25s}
+.stage .t{display:block;margin-top:6px;font-weight:600;font-size:15px;color:var(--ink)}
+.stage .d{display:block;font-size:13px;color:var(--muted)}
+.stage.on .n{background:var(--red);border-color:var(--red);color:var(--on-red)}
+.stage.done .n{border-color:var(--ink);color:var(--ink)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.panel h2{font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.2;margin:0 0 10px;color:var(--ink);display:flex;gap:10px;align-items:baseline}
+.panel h2 .k{font-family:var(--serif);font-size:18px;color:var(--red);font-weight:600}
+.panel h2 .s{font-family:var(--sans);font-size:13px;color:var(--muted);font-weight:400;margin-left:auto}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+.formula{font-family:var(--serif);font-style:italic;font-size:17px;color:var(--ink);background:var(--paper);border-radius:8px;padding:8px 12px;margin:8px 0 0;overflow-x:auto;white-space:nowrap}
+
+/* prior */
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{border:1px solid var(--rule);background:var(--paper);border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.slider{display:grid;grid-template-columns:120px 1fr 52px;gap:10px;align-items:center;margin:8px 0}
+.slider label{font-weight:600;font-size:14px;color:var(--ink);display:flex;gap:8px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.slider output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--red)}
+
+/* case */
+select{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--paper)}
+.vignette{font-family:var(--serif);font-size:18px;line-height:1.45;color:var(--ink);margin:12px 0 8px;font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;border-radius:14px;padding:3px 10px;background:var(--paper);border:1px solid var(--rule);color:var(--ink)}
+.compose{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:10px}
+.compose label{font-size:14px;display:flex;gap:6px;align-items:flex-start;color:var(--ink)}
+.compose input{margin-top:3px;accent-color:var(--red)}
+.settings .slider{grid-template-columns:150px 1fr 52px}
+.seedrow{display:flex;gap:10px;align-items:center;margin-top:8px}
+.seedrow input{width:96px;padding:6px 8px;border-radius:8px;border:1px solid var(--rule);background:var(--paper)}
+
+/* simulator log */
+.who{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.log{display:flex;flex-direction:column;gap:8px}
+.entry{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:var(--paper)}
+.entry.acc{border-color:var(--ink)}
+.entry .cls{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;color:#FBF9F4;white-space:nowrap}
+.entry .txt{font-family:var(--serif);font-size:16px;line-height:1.4;color:var(--ink)}
+.entry mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.entry .rho{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.entry .rho b{display:block;font-size:16px;color:var(--ink)}
+.tag{font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px}
+.tag.y{background:var(--ink);color:var(--card)}
+.tag.n{border:1px solid var(--rule);color:var(--muted)}
+.empty{border:1px dashed var(--rule);border-radius:10px;padding:16px;color:var(--muted);font-size:15px}
+
+/* particles */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--paper);border-radius:8px;padding:8px 10px}
+.stat span{display:block;font-size:12px;color:var(--muted)}
+.stat b{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.field{display:flex;flex-wrap:wrap;gap:4px;min-height:40px}
+.dot{width:11px;height:11px;border-radius:50%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend span{display:flex;gap:6px;align-items:center}
+
+/* iterations */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--rule)}
+td{padding:6px;border-bottom:1px solid var(--rule);color:var(--ink)}
+tr.cur td{background:var(--tint)}
+.stack{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--track)}
+.stack i{display:block;height:100%;transition:width .4s}
+
+/* posterior */
+.pbar{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;margin:10px 0}
+.pbar .lab{font-weight:600;color:var(--ink);font-size:15px}
+.ptrack{position:relative;height:28px;background:var(--track);border-radius:6px;overflow:hidden}
+.ptrack .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.ptrack .prior{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink);opacity:.8;transition:left .3s}
+.pbar output{text-align:right;font-family:var(--serif);font-size:22px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.readout div{background:var(--paper);border-radius:8px;padding:10px 12px}
+.readout span{display:block;font-size:13px;color:var(--muted)}
+.readout b{font-family:var(--serif);font-size:28px;font-weight:600;color:var(--ink)}
+.msg{margin-top:12px;border-left:4px solid var(--red);padding:8px 12px;background:var(--paper);border-radius:0 8px 8px 0;color:var(--ink);font-size:15px}
+.note{font-size:13px;color:var(--muted);margin-top:8px;max-width:110ch}
+.tern{margin-top:14px;background:var(--paper);border-radius:10px;padding:10px 12px}
+.tern h3{font-family:var(--serif);font-weight:600;font-size:17px;color:var(--ink);margin:0 0 4px}
+.tern canvas{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.tern .key{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--muted);margin-top:4px}
+.tern .key i{display:inline-block;vertical-align:middle;margin-right:5px}
+
+@media (max-width:1280px){.grid{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}.col3{grid-column:1 / -1}}
+@media (max-width:820px){
+  .wrap{padding:16px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .pipe{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
+  .pipe::before{display:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .pbar{grid-template-columns:110px 1fr 56px}
+  .compose{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.btn:not(:disabled):hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>SMC-ABC for diagnostic inference</h1>
+      <p>Choose an observed case, set a prior over diagnoses, and step through sequential Monte Carlo ABC as simulated descriptions are compared with the case and turned into a posterior.</p>
+      <p class="caveat"><strong>Illustration only.</strong> Here the simulator is a simple template generator over 18 clinical findings; in the paper, a language model writes the descriptions and they are compared with the case in a text-embedding space.</p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="stepBtn">Step one iteration</button>
+      <button class="btn primary" id="runBtn">Run all iterations</button>
+      <button class="btn" id="resetBtn">Reset</button>
+    </div>
+  </header>
+
+  <nav class="pipe" aria-label="Workflow stages">
+    <button class="stage" data-s="1" data-go="p2"><span class="n">1</span><span class="t">Observed case</span><span class="d">x_obs</span></button>
+    <button class="stage" data-s="2" data-go="p1"><span class="n">2</span><span class="t">Prior</span><span class="d">π(y)</span></button>
+    <button class="stage" data-s="3" data-go="p4"><span class="n">3</span><span class="t">Simulate</span><span class="d">x_sim given y</span></button>
+    <button class="stage" data-s="4" data-go="p4"><span class="n">4</span><span class="t">Compare</span><span class="d">ρ ≤ ε_t</span></button>
+    <button class="stage" data-s="5" data-go="p5"><span class="n">5</span><span class="t">Iterate</span><span class="d">resample, perturb, reweight</span></button>
+    <button class="stage" data-s="6" data-go="p6"><span class="n">6</span><span class="t">Posterior</span><span class="d">p̂(y | x_obs)</span></button>
+  </nav>
+
+  <main class="grid">
+    <div class="col1">
+      <section class="panel" id="p2">
+        <h2><span class="k">1</span>Observed case</h2>
+        <label for="caseSel" class="hint" style="display:block;margin:0 0 6px">Choose a vignette or compose one from findings</label>
+        <select id="caseSel"></select>
+        <p class="vignette" id="caseText"></p>
+        <div class="chips" id="caseChips" aria-label="Findings used for comparison"></div>
+        <div class="compose" id="compose" hidden></div>
+      </section>
+
+      <section class="panel" id="p1">
+        <h2><span class="k">2</span>Prior over diagnoses</h2>
+        <div class="seg" role="group" aria-label="Prior presets">
+          <button data-prior="uniform" aria-pressed="true">Uniform</button>
+          <button data-prior="clinical" aria-pressed="false">Risk-informed</button>
+          <button data-prior="misleading" aria-pressed="false">Misleading</button>
+        </div>
+        <div id="priorSliders"></div>
+        <p class="hint" id="priorHint">Equal belief in each diagnosis before reading the case.</p>
+      </section>
+
+      <section class="panel settings" id="p3">
+        <h2>Sampler settings</h2>
+        <div id="setSliders"></div>
+        <div class="seedrow"><label for="seed" style="font-weight:600;color:var(--ink);font-size:14px">Random seed</label><input id="seed" type="number" value="7" min="1" max="99999"><button class="btn" id="seedBtn" style="padding:6px 12px">New seed</button></div>
+      </section>
+    </div>
+
+    <div class="col2">
+      <section class="panel" id="p4">
+        <h2><span class="k">3–4</span>Simulate and compare<span class="s" id="logHead">Preview the simulator</span></h2>
+        <div class="who" id="who"></div>
+        <div class="log" id="log"></div>
+        <p class="formula">ρ(x_sim, x_obs) = 1 − cos( f(x_sim), f(x_obs) ),   accept if ρ ≤ ε_t</p>
+        <p class="hint">f maps a description to 18 clinical findings. Highlighted words are findings shared with the observed case.</p>
+      </section>
+
+      <section class="panel" id="p5">
+        <h2><span class="k">5</span>Particle population<span class="s" id="popHead">Not started</span></h2>
+        <div class="stats">
+          <div class="stat"><span>Tolerance ε_t</span><b id="sEps">–</b></div>
+          <div class="stat"><span>Acceptance</span><b id="sAcc">–</b></div>
+          <div class="stat"><span>Simulations</span><b id="sSims">–</b></div>
+          <div class="stat"><span>Effective sample size</span><b id="sEss">–</b></div>
+        </div>
+        <div class="field" id="field" aria-label="Particle population coloured by diagnosis"></div>
+        <div class="legend" id="legend"></div>
+        <p class="formula">w_t(i) ∝ π(y_i) / Σ_j w_{t−1}(j) K_t(y_i | y_j)</p>
+      </section>
+    </div>
+
+    <div class="col3">
+      <section class="panel" id="p6">
+        <h2><span class="k">6</span>Posterior over diagnoses</h2>
+        <div id="pbars"></div>
+        <p class="hint">Bars show the current posterior; the dark tick marks the prior.</p>
+        <div class="tern">
+          <h3>Illustrative spread on the probability simplex</h3>
+          <canvas id="tern" width="1000" height="780" role="img" aria-label="Illustrative ternary density centred on the posterior over the three diagnoses"></canvas>
+          <p class="hint">OC = OSCC, MC = mucocele, AG = atrophic glossitis. Each point in the triangle is a probability vector over the three diagnoses. Colour gives the density level; the dashed line encloses 50% and the dotted line 95% of the probability; grey points are draws from the density. The density is a Dirichlet with mean equal to the current posterior and concentration equal to the effective sample size (capped at 45 for display); probabilities are lightly smoothed towards the centre so that a class with zero mass stays inside the triangle. Before sampling, the near-flat prior is shown by its contours and draws only. This display is an illustration: M-SMC itself returns only the posterior probabilities above. In the paper, a distribution over probability vectors is estimated by D-SMC.</p>
+        </div>
+        <div class="readout">
+          <div><span>Mass on the malignant hypothesis (OSCC)</span><b id="rMal">–</b></div>
+          <div><span>Normalised entropy H / log K</span><b id="rEnt">–</b></div>
+        </div>
+        <div class="msg" id="msg" role="status" aria-live="polite">Press “Step one iteration” to draw the first population from the prior.</div>
+      </section>
+      <section class="panel">
+        <h2>Iteration history</h2>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>t</th><th>ε_t</th><th>Accept</th><th>ESS</th><th>Posterior</th></tr></thead>
+          <tbody id="hist"></tbody>
+        </table></div>
+      </section>
+    </div>
+  </main>
+  <p class="note">Interactive illustration of multinomial SMC-ABC (M-SMC) from <em>Towards clinician-like diagnostic reasoning through simulation-based Bayesian inference</em>. The simulator is a stochastic template generator standing in for the language model, and the summary statistic is a binary vector of clinical findings compared by cosine distance. Class-conditional finding probabilities are illustrative, not fitted to data, so the numbers shown here are not results of the study. The default sampler settings match the M-SMC used in the paper: 100 particles, three populations, each tolerance set to the median distance of the previous accepted population, and a jump kernel that keeps the current diagnosis with probability 0.5. The minimum tolerance is a safeguard for this toy simulator only.</p>
+</div>
+
+<script>
+/* ===== CORE (no DOM) ===== */
+const CLASSES=['OSCC','Mucocele','Atrophic glossitis'];
+const K=3;
+const FEATS=['Indurated, firm','Ulceration','Painless','Lateral tongue','Lower lip','Soft, fluctuant swelling','Bluish, translucent','Lip biting or trauma','Smooth, depapillated dorsum','Burning or soreness','Tobacco and alcohol','Enlarging over weeks','Palpable cervical node','Iron or B12 deficiency','Ruptures and recurs','Age over 50','White wipeable plaques','Recent antibiotics'];
+const F=FEATS.length;
+// P[class][feature]: probability that the simulator mentions the finding
+const PROB=[
+ [.85,.80,.60,.75,.10,.05,.03,.10,.05,.25,.75,.85,.45,.05,.05,.80,0,0],
+ [.05,.10,.80,.05,.80,.85,.70,.60,.02,.05,.10,.20,.02,.03,.70,.15,0,0],
+ [.03,.10,.20,.20,.02,.02,.02,.05,.90,.80,.15,.50,.03,.75,.05,.50,0,0]];
+const CASES=[
+ {id:'oscc',name:'Typical OSCC',f:[0,1,2,3,10,11,12,15],text:'A 64-year-old man with a 20-pack-year smoking history and daily alcohol use presents with a painless, indurated ulcer on the right lateral border of the tongue that has enlarged over two months. A firm submandibular lymph node is palpable.'},
+ {id:'muc',name:'Typical mucocele',f:[2,4,5,6,7,14],text:'A 19-year-old reports a painless, soft, bluish, dome-shaped swelling on the lower lip that ruptures and recurs. She admits habitual lip biting.'},
+ {id:'ag',name:'Atrophic glossitis',f:[8,9,13],text:'A 41-year-old woman with fatigue describes a burning tongue. The dorsum is smooth, red and depapillated; blood tests show iron-deficiency anaemia.'},
+ {id:'amb',name:'Ambiguous: lower-lip swelling in a smoker',f:[2,4,5,10,11,15],text:'A 58-year-old smoker presents with a painless, soft swelling on the lower lip that has slowly enlarged over six weeks.'},
+ {id:'ood',name:'Out of class: pseudomembranous candidiasis',f:[16,17],text:'A 30-year-old has creamy white plaques on the buccal mucosa that wipe off, leaving a red base, after a recent course of antibiotics.'},
+ {id:'custom',name:'Compose your own case',f:[],text:''}];
+const PRIORS={uniform:[1,1,1],clinical:[55,25,20],misleading:[14,71,15]};
+const PRIOR_HINT={uniform:'Equal belief in each diagnosis before reading the case.',clinical:'Illustrative risk-informed prior, as for an older patient with tobacco exposure.',misleading:'A misspecified prior with 71% of its mass on mucocele: the findings must outweigh it for the posterior to recover.'};
+
+function rngFrom(seed){let a=seed>>>0||1;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function vecFrom(idx){const v=new Array(F).fill(0);idx.forEach(i=>v[i]=1);return v;}
+function simulate(y,rng){for(;;){const x=PROB[y].map(p=>rng()<p?1:0);if(x.some(Boolean))return x;}}
+function dist(a,b){let d=0,na=0,nb=0;for(let i=0;i<F;i++){d+=a[i]*b[i];na+=a[i];nb+=b[i];}if(!na||!nb)return 1;return 1-d/Math.sqrt(na*nb);}
+function pick(w,rng){let u=rng(),c=0;for(let i=0;i<w.length;i++){c+=w[i];if(u<=c)return i;}return w.length-1;}
+function quantile(arr,q){const s=[...arr].sort((a,b)=>a-b);const pos=(s.length-1)*q,lo=Math.floor(pos),hi=Math.ceil(pos);return s[lo]+(s[hi]-s[lo])*(pos-lo);}
+function classPost(ys,w){const p=[0,0,0];ys.forEach((y,i)=>p[y]+=w[i]);return p;}
+function entropyN(p){let h=0;p.forEach(v=>{if(v>0)h-=v*Math.log(v)});return h/Math.log(K);}
+
+// One sampler object; step() advances one SMC iteration and returns a record
+function makeSampler(xobs,prior,o){
+  const rng=rngFrom(o.seed);
+  const S={t:0,ys:[],ds:[],w:[],eps:1,hist:[],stuck:false};
+  const kern=(a,b)=>a===b?o.pstay:(1-o.pstay)/(K-1);
+  S.step=function(){
+    const log=[];let n=0;const ny=[],nd=[];let eps;
+    if(S.t===0){
+      eps=o.eps1;
+      while(ny.length<o.N){const y=pick(prior,rng);const x=simulate(y,rng);const d=dist(x,xobs);n++;const ok=d<=eps+1e-12;if(ok){ny.push(y);nd.push(d);}if(log.length<6||(ok&&log.filter(e=>e.ok).length<3))log.push({y,x,d,ok});if(n>400*o.N)break;}
+      S.w=ny.map(()=>1/ny.length);
+    }else{
+      let q=quantile(S.ds,o.alpha);const cand=S.ds.filter(d=>d<S.eps-1e-9);
+      if(q>=S.eps-1e-9)q=cand.length?Math.max(...cand):S.eps;
+      eps=Math.max(o.emin,q);S.stuck=eps>=S.eps-1e-9&&S.eps>=0.999;
+      const Wc=classPost(S.ys,S.w);
+      while(ny.length<o.N&&n<400*o.N){let y=S.ys[pick(S.w,rng)];if(rng()>o.pstay){const others=[0,1,2].filter(k=>k!==y);y=others[Math.floor(rng()*2)];}
+        const x=simulate(y,rng);const d=dist(x,xobs);n++;const ok=d<=eps+1e-12;if(ok){ny.push(y);nd.push(d);}
+        if(log.length<6&&(ok||log.filter(e=>!e.ok).length<3))log.push({y,x,d,ok});}
+      if(!ny.length){return {fail:true,eps,n};}
+      const den=[0,1,2].map(k=>[0,1,2].reduce((s,j)=>s+Wc[j]*kern(k,j),0));
+      let w=ny.map(y=>prior[y]/den[y]);const sw=w.reduce((a,b)=>a+b,0);S.w=w.map(v=>v/sw);
+    }
+    S.ys=ny;S.ds=nd;S.eps=eps;S.t++;
+    const post=classPost(S.ys,S.w);const ess=1/S.w.reduce((a,b)=>a+b*b,0);
+    const rec={t:S.t,eps,acc:ny.length/n,n,post,ess,log,minD:Math.min(...nd),stuck:S.stuck};
+    S.hist.push(rec);return rec;
+  };
+  return S;
+}
+
+// Natural-language rendering of a finding vector, returned as [text, featureIndex|null] segments
+function describe(x){
+  const s=[];const P=(t,f=null)=>s.push([t,f]);
+  P(x[15]?'A patient over 50':'A younger adult',x[15]?15:null);P(' presents with ');
+  let noun;
+  if(x[5]){P('a soft, dome-shaped swelling',5);noun=5;}
+  else if(x[1]){P('an ulcer',1);noun=1;}
+  else if(x[8]){P('a smooth, red, depapillated tongue',8);noun=8;}
+  else if(x[16]){P('creamy white plaques that wipe off',16);noun=16;}
+  else P('a mucosal lesion');
+  if(x[0])P(', firm and indurated',0);
+  if(x[6])P(', bluish and translucent',6);
+  if((x[0]||x[6])&&(x[3]||x[4]||noun===16))P(',');
+  if(x[3]&&noun!==8)P(' on the lateral border of the tongue',3);
+  else if(x[3])P(' extending to the lateral borders',3);
+  else if(x[4])P(' on the lower lip',4);
+  else if(noun===16)P(' on the buccal mucosa');
+  P('. ');
+  if(x[1]&&noun!==1)P('The surface is ulcerated. ',1);
+  if(x[8]&&noun!==8)P('The tongue dorsum is smooth and depapillated. ',8);
+  if(x[16]&&noun!==16)P('White plaques wipe off the mucosa. ',16);
+  if(x[2]&&x[9]){P('It is largely painless',2);P(', with intermittent burning. ',9);}
+  else{if(x[2])P('It is painless. ',2);if(x[9])P('They describe a burning soreness. ',9);}
+  if(x[11])P('It has progressed over several weeks. ',11);
+  if(x[14])P('It ruptures and recurs. ',14);
+  if(x[7])P('They report habitual lip biting. ',7);
+  if(x[10])P('They smoke and drink regularly. ',10);
+  if(x[12])P('A firm cervical lymph node is palpable. ',12);
+  if(x[13])P('Blood tests show iron-deficiency anaemia. ',13);
+  if(x[17])P('They recently finished a course of antibiotics. ',17);
+  return s;
+}
+/* ===== END CORE ===== */
+
+/* ===== UI ===== */
+const $=id=>document.getElementById(id);
+const COLV=['--c0','--c1','--c2'];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const state={prior:[1,1,1],priorKey:'uniform',caseIdx:0,custom:new Set([2,4,5,10]),sampler:null,running:false,timer:null};
+const SET=[{k:'N',label:'Particles N',min:50,max:500,step:50,v:100,fmt:v=>v},
+           {k:'T',label:'Iterations T',min:2,max:10,step:1,v:3,fmt:v=>v},
+           {k:'alpha',label:'Shrink quantile α',min:.2,max:.8,step:.05,v:.5,fmt:v=>v.toFixed(2)},
+           {k:'pstay',label:'Kernel: keep label',min:.5,max:.95,step:.05,v:.5,fmt:v=>v.toFixed(2)},
+           {k:'emin',label:'Minimum tolerance',min:0,max:.4,step:.01,v:.05,fmt:v=>v.toFixed(2)}];
+const opts={eps1:1};SET.forEach(s=>opts[s.k]=s.v);
+
+function priorNorm(){const s=state.prior.reduce((a,b)=>a+b,0)||1;return state.prior.map(v=>v/s);}
+function xobs(){const c=CASES[state.caseIdx];return vecFrom(c.id==='custom'?[...state.custom]:c.f);}
+function esc(t){return t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function pct(v){return (100*v).toFixed(v>0&&v<.1?1:0)+'%';}
+
+function buildPrior(){
+  $('priorSliders').innerHTML=CLASSES.map((c,i)=>`<div class="slider"><label for="pr${i}"><span class="sw" style="background:var(${COLV[i]})"></span>${c}</label><input id="pr${i}" type="range" min="1" max="100" value="${state.prior[i]}"><output id="po${i}"></output></div>`).join('');
+  CLASSES.forEach((c,i)=>$('pr'+i).addEventListener('input',e=>{state.prior[i]=+e.target.value;state.priorKey='custom';syncPresetButtons();$('priorHint').textContent='Custom prior; values are normalised to sum to one.';updatePriorOut();reset();}));
+  updatePriorOut();
+}
+function updatePriorOut(){const p=priorNorm();p.forEach((v,i)=>{$('po'+i).textContent=pct(v);$('pr'+i).value=state.prior[i];});}
+function syncPresetButtons(){document.querySelectorAll('[data-prior]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prior===state.priorKey)));}
+document.querySelectorAll('[data-prior]').forEach(b=>b.addEventListener('click',()=>{state.priorKey=b.dataset.prior;state.prior=[...PRIORS[b.dataset.prior]];$('priorHint').textContent=PRIOR_HINT[b.dataset.prior];syncPresetButtons();updatePriorOut();reset();}));
+
+function buildCase(){
+  $('caseSel').innerHTML=CASES.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');
+  $('caseSel').addEventListener('change',e=>{state.caseIdx=+e.target.value;renderCase();reset();});
+  $('compose').innerHTML=FEATS.map((f,i)=>`<label><input type="checkbox" data-f="${i}">${f}</label>`).join('');
+  $('compose').querySelectorAll('input').forEach(cb=>cb.addEventListener('change',()=>{const i=+cb.dataset.f;cb.checked?state.custom.add(i):state.custom.delete(i);renderCase();reset();}));
+  renderCase();
+}
+function renderCase(){
+  const c=CASES[state.caseIdx];const custom=c.id==='custom';
+  $('compose').hidden=!custom;
+  if(custom){$('compose').querySelectorAll('input').forEach(cb=>cb.checked=state.custom.has(+cb.dataset.f));
+    $('caseText').textContent=state.custom.size?describe(vecFrom([...state.custom])).map(s=>s[0]).join('').trim():'Tick at least one finding to compose a case.';}
+  else $('caseText').textContent=c.text;
+  const idx=custom?[...state.custom].sort((a,b)=>a-b):c.f;
+  $('caseChips').innerHTML=idx.map(i=>`<span class="chip">${FEATS[i]}</span>`).join('');
+}
+
+function buildSettings(){
+  $('setSliders').innerHTML=SET.map(s=>`<div class="slider"><label for="st_${s.k}">${s.label}</label><input id="st_${s.k}" type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.v}"><output id="so_${s.k}">${s.fmt(s.v)}</output></div>`).join('');
+  SET.forEach(s=>$('st_'+s.k).addEventListener('input',e=>{opts[s.k]=+e.target.value;$('so_'+s.k).textContent=s.fmt(+e.target.value);reset();}));
+  $('seed').addEventListener('change',reset);
+  $('seedBtn').addEventListener('click',()=>{$('seed').value=1+Math.floor(Math.random()*99998);reset();});
+}
+
+function entryHTML(e,obs){
+  const txt=describe(e.x).map(([t,f])=>f!==null&&obs[f]?`<mark>${esc(t)}</mark>`:esc(t)).join('');
+  const tag=e.ok===undefined?'':(e.ok?'<span class="tag y">accepted</span>':'<span class="tag n">rejected</span>');
+  return `<div class="entry${e.ok?' acc':''}"><span class="cls" style="background:var(${COLV[e.y]})">${CLASSES[e.y]}</span><span class="txt">${txt}</span><span class="rho">ρ<b>${e.d.toFixed(3)}</b>${tag}</span></div>`;
+}
+function buildWho(){
+  $('who').innerHTML='<span class="hint" style="margin:0 6px 0 0;align-self:center">Draw example descriptions for</span>'+CLASSES.map((c,i)=>`<button class="btn" data-who="${i}" style="padding:5px 12px;font-size:14px">${c}</button>`).join('');
+  $('who').querySelectorAll('[data-who]').forEach(b=>b.addEventListener('click',()=>{
+    const y=+b.dataset.who;const r=rngFrom(Date.now()%100000);const obs=xobs();
+    const items=[0,1,2].map(()=>{const x=simulate(y,r);return{y,x,d:dist(x,obs)};});
+    $('logHead').textContent=`Simulator preview: ${CLASSES[y]}`;setStage(3);
+    $('log').innerHTML=items.map(e=>entryHTML(e,obs)).join('');}));
+}
+
+function setStage(s,doneUpTo){document.querySelectorAll('.stage').forEach(b=>{const k=+b.dataset.s;b.classList.toggle('on',k===s);b.classList.toggle('done',doneUpTo!==undefined&&k<=doneUpTo&&k!==s);});}
+document.querySelectorAll('.stage').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.go);el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.focus?.();}));
+
+function renderPost(p,S){
+  const pr=priorNorm();
+  $('pbars').innerHTML=CLASSES.map((c,i)=>`<div class="pbar"><span class="lab">${c}</span><div class="ptrack"><div class="fill" style="width:${(100*p[i]).toFixed(1)}%;background:var(${COLV[i]})"></div><div class="prior" style="left:calc(${(100*pr[i]).toFixed(1)}% - 1px)" title="Prior ${pct(pr[i])}"></div></div><output>${pct(p[i])}</output></div>`).join('');
+  $('rMal').textContent=pct(p[0]);$('rEnt').textContent=entropyN(p).toFixed(2);
+  const last=S&&S.hist.length?S.hist[S.hist.length-1]:null;
+  const conc=last?Math.min(45,last.ess):0.3;
+  const path=S?[priorNorm(),...S.hist.map(h=>h.post)]:null;
+  drawTernary(p.map(v=>(Math.max(v,0)+0.06)/1.18),conc);
+}
+
+/* ===== Ternary (Dirichlet) view, styled after ggtern density plots ===== */
+function lgamma(z){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<0.5)return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*z)))-lgamma(1-z);z-=1;let x=c[0];for(let i=1;i<g+2;i++)x+=c[i]/(z+i);const t=z+g+0.5;return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);}
+function randGamma(a){if(a<1)return randGamma(a+1)*Math.pow(Math.random(),1/a);const d=a-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{const u1=Math.random(),u2=Math.random();x=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);v=1+c*x;}while(v<=0);v=v*v*v;const u=Math.random();if(u<1-0.0331*x*x*x*x||Math.log(u)<0.5*x*x+d*(1-v+Math.log(v)))return d*v;}}
+const TPAL=['#2C7BB6','#5AA7B9','#8CCDA9','#C7E89C','#EEF09A','#FDD87E','#FBAA5E','#F2703F','#D7301F'];
+const TAB=['OC','MC','AG'];
+function niceStep(mx){const r=mx/4,p10=Math.pow(10,Math.floor(Math.log10(r)));const m=r/p10;return (m<1.5?1:m<3?2:m<7?5:10)*p10;}
+function drawTernary(p,conc){
+  const cv=$('tern');if(!cv)return;const ctx=cv.getContext('2d');const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,W,H);
+  const side=560,bl=[120,660],br=[120+side,660],top=[120+side/2,660-side*Math.sqrt(3)/2];
+  // barycentric b = [OC, MC, AG] -> bl, br, top
+  const toXY=b=>[b[0]*bl[0]+b[1]*br[0]+b[2]*top[0],b[0]*bl[1]+b[1]*br[1]+b[2]*top[1]];
+  const det=(br[1]-top[1])*(bl[0]-top[0])+(top[0]-br[0])*(bl[1]-top[1]);
+  const toB=(x,y)=>{const b0=((br[1]-top[1])*(x-top[0])+(top[0]-br[0])*(y-top[1]))/det;const b1=((top[1]-bl[1])*(x-top[0])+(bl[0]-top[0])*(y-top[1]))/det;return[b0,b1,1-b0-b1];};
+  const a=p.map(v=>1+conc*v);const lB=lgamma(a[0]+a[1]+a[2])-a.reduce((s,v)=>s+lgamma(v),0);
+  const pdf=b=>(b[0]<=0||b[1]<=0||b[2]<=0)?0:Math.exp(lB+(a[0]-1)*Math.log(b[0])+(a[1]-1)*Math.log(b[1])+(a[2]-1)*Math.log(b[2]));
+  // highest-density-region thresholds from a fine barycentric grid
+  const n=160,vals=[];for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const b=[(i+1/3)/(n+1),(j+1/3)/(n+1),0];b[2]=1-b[0]-b[1];if(b[2]>0)vals.push(pdf(b));}
+  vals.sort((x,y)=>y-x);const tot=vals.reduce((s,v)=>s+v,0);let cum=0,t50=0,t95=0;for(const v of vals){cum+=v;if(!t50&&cum>=0.5*tot)t50=v;if(!t95&&cum>=0.95*tot){t95=v;break;}}
+  const vmax=vals[0];const lo=Math.min(t95*0.6,vmax*0.08);const nb=TPAL.length;
+  const flat=conc<1;const band=v=>(flat||v<lo)?-1:Math.min(nb-1,Math.floor((v-lo)/(vmax-lo+1e-12)*nb));
+  // grid lines every 10%
+  ctx.lineWidth=1;ctx.strokeStyle='#E3E3E3';
+  for(let k=1;k<10;k++){const t=k/10;[[0,1,2],[1,2,0],[2,0,1]].forEach(([i,j,l])=>{const A=[0,0,0],B=[0,0,0];A[i]=t;A[j]=1-t;B[i]=t;B[l]=1-t;ctx.beginPath();ctx.moveTo(...toXY(A));ctx.lineTo(...toXY(B));ctx.stroke();});}
+  // filled density bands
+  const img=ctx.getImageData(0,0,W,H);const st=2;
+  for(let y=Math.floor(top[1]);y<bl[1];y+=st)for(let x=bl[0];x<br[0];x+=st){const b=toB(x+1,y+1);if(b[0]<=0||b[1]<=0||b[2]<=0)continue;const k=band(pdf(b));if(k<0)continue;
+    const h=TPAL[k];const c=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+    for(let dy=0;dy<st;dy++)for(let dx=0;dx<st;dx++){const q=((y+dy)*W+(x+dx))*4;img.data[q]=Math.round(img.data[q]*0.12+c[0]*0.88);img.data[q+1]=Math.round(img.data[q+1]*0.12+c[1]*0.88);img.data[q+2]=Math.round(img.data[q+2]*0.12+c[2]*0.88);}}
+  ctx.putImageData(img,0,0);
+  // contour lines: dashed = 50% region, dotted = 95% region (rays from the mean; level sets are convex for alpha >= 1)
+  const mean=a.map(v=>v/(a[0]+a[1]+a[2]));const m0=toXY(mean);
+  const contour=(thr,dash)=>{if(pdf(mean)<thr)return;const pts=[];
+    for(let k=0;k<360;k++){const th=k*Math.PI/180,dx=Math.cos(th),dy=Math.sin(th);let lo_=0,hi=900;
+      for(let it=0;it<34;it++){const r=(lo_+hi)/2;const b=toB(m0[0]+dx*r,m0[1]+dy*r);if(pdf(b)>=thr)lo_=r;else hi=r;}
+      pts.push([m0[0]+dx*lo_,m0[1]+dy*lo_]);}
+    ctx.save();ctx.setLineDash(dash);ctx.strokeStyle='#111';ctx.lineWidth=2.4;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.stroke();ctx.restore();};
+  contour(t95,[2,5]);contour(t50,[12,7]);
+  // sampled points
+  ctx.fillStyle='rgba(120,120,120,.45)';for(let i=0;i<90;i++){const g=a.map(randGamma);const s_=g[0]+g[1]+g[2];const xy=toXY(g.map(v=>v/s_));ctx.beginPath();ctx.arc(xy[0],xy[1],2.6,0,2*Math.PI);ctx.fill();}
+  // triangle
+  ctx.setLineDash([]);ctx.strokeStyle='#111';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(...top);ctx.lineTo(...bl);ctx.lineTo(...br);ctx.closePath();ctx.stroke();
+  // ticks and tick labels
+  ctx.fillStyle='#444';ctx.strokeStyle='#111';ctx.lineWidth=1.6;ctx.font='21px Arial, Helvetica, sans-serif';
+  const tickAt=(b,vec,lab,rot,al)=>{const xy=toXY(b);ctx.beginPath();ctx.moveTo(...xy);ctx.lineTo(xy[0]+vec[0]*12,xy[1]+vec[1]*12);ctx.stroke();
+    ctx.save();ctx.translate(xy[0]+vec[0]*30,xy[1]+vec[1]*30);ctx.rotate(rot);ctx.textAlign=al;ctx.textBaseline='middle';ctx.fillText(lab,0,0);ctx.restore();};
+  for(let k=1;k<=5;k++){const t=k/5,L=String(k*20);
+    tickAt([1-t,t,0],[-0.5,0.866],L,Math.PI/4,'center');      // bottom: MC
+    tickAt([0,1-t,t],[1,0],L,0,'left');                        // right: AG
+    tickAt([t,0,1-t],[-0.5,-0.866],L,Math.PI/4,'center');      // left: OC
+  }
+  // axis titles with arrows
+  ctx.fillStyle='#555';ctx.strokeStyle='#888';ctx.lineWidth=1.6;ctx.font='22px Arial, Helvetica, sans-serif';
+  const arrow=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();const an=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-14*Math.cos(an-0.4),y2-14*Math.sin(an-0.4));ctx.moveTo(x2,y2);ctx.lineTo(x2-14*Math.cos(an+0.4),y2-14*Math.sin(an+0.4));ctx.stroke();};
+  const off=(P,v,d)=>[P[0]+v[0]*d,P[1]+v[1]*d];
+  {const A=off(toXY([0.25,0,0.75]),[-0.866,-0.5],85),B=off(toXY([0.7,0,0.3]),[-0.866,-0.5],85);arrow(...A,...B);
+   const M=off(toXY([0.47,0,0.53]),[-0.866,-0.5],100);ctx.save();ctx.translate(...M);ctx.rotate(-Math.PI/3);ctx.textAlign='center';ctx.fillText(TAB[0],0,0);ctx.restore();}
+  {const A=off(toXY([0,0.75,0.25]),[0.866,-0.5],85),B=off(toXY([0,0.3,0.7]),[0.866,-0.5],85);arrow(...A,...B);
+   const M=off(toXY([0,0.53,0.47]),[0.866,-0.5],100);ctx.save();ctx.translate(...M);ctx.rotate(Math.PI/3);ctx.textAlign='center';ctx.fillText(TAB[2],0,0);ctx.restore();}
+  {const A=[bl[0]+side*0.3,bl[1]+75],B=[bl[0]+side*0.72,bl[1]+75];arrow(...A,...B);ctx.textAlign='center';ctx.fillText(TAB[1],bl[0]+side*0.5,bl[1]+102);}
+  // vertex labels
+  ctx.fillStyle='#000';ctx.font='bold 28px Arial, Helvetica, sans-serif';ctx.textAlign='center';
+  ctx.fillText(TAB[2],top[0]-34,top[1]-6);ctx.textAlign='right';ctx.fillText(TAB[0],bl[0]-26,bl[1]+10);ctx.textAlign='left';ctx.fillText(TAB[1],br[0]+26,br[1]+10);
+  // legend: density level
+  const lx=W-150,ly=300,lh=230,lw=26;ctx.fillStyle='#000';ctx.font='24px Arial, Helvetica, sans-serif';ctx.textAlign='left';ctx.fillText('Density',lx,ly-48);ctx.fillText('level',lx,ly-20);
+  for(let k=0;k<nb;k++){ctx.fillStyle=TPAL[k];ctx.fillRect(lx,ly+lh-(k+1)*lh/nb,lw,lh/nb+0.5);}
+  const stp=niceStep(vmax);ctx.font='20px Arial, Helvetica, sans-serif';ctx.fillStyle='#333';
+  for(let v=Math.ceil(lo/stp)*stp;v<=vmax+1e-9;v+=stp){const yy=ly+lh-(v-lo)/(vmax-lo)*lh;if(yy<ly-1||yy>ly+lh+1)continue;ctx.fillRect(lx+lw,yy-1,6,2);ctx.fillText(v>=10?String(Math.round(v)):v.toFixed(1),lx+lw+10,yy+7);}
+}
+function renderField(S){
+  const order=S.ys.map((y,i)=>[y,S.w[i]]).sort((a,b)=>a[0]-b[0]);const mw=Math.max(...S.w);
+  $('field').innerHTML=order.map(([y,w])=>`<span class="dot" style="background:var(${COLV[y]});opacity:${(0.35+0.65*w/mw).toFixed(2)}"></span>`).join('');
+}
+function renderHist(S){
+  const pr=priorNorm();
+  const row=(t,eps,acc,ess,p,cur)=>`<tr class="${cur?'cur':''}"><td>${t}</td><td>${eps}</td><td>${acc}</td><td>${ess}</td><td><div class="stack">${p.map((v,i)=>`<i style="width:${(100*v).toFixed(1)}%;background:var(${COLV[i]})" title="${CLASSES[i]} ${pct(v)}"></i>`).join('')}</div></td></tr>`;
+  $('hist').innerHTML=row('prior','–','–','–',pr,!S||!S.hist.length)+(S?S.hist.map((h,j)=>row(h.t,h.eps.toFixed(3),pct(h.acc),Math.round(h.ess),h.post,j===S.hist.length-1)).join(''):'');
+}
+function message(S,rec){
+  const p=rec.post;const top=p.indexOf(Math.max(...p));const H=entropyN(p);const T=opts.T;
+  if(rec.stuck)return `The tolerance cannot tighten below ${rec.eps.toFixed(2)}: no hypothesis reproduces any finding of this case, so every proposal is equally (in)compatible. The posterior stays at the prior, the expected response to an out-of-class input.`;
+  if(S.t<T)return `Iteration ${S.t} of ${T}: tolerance ${rec.eps.toFixed(3)}, ${pct(rec.acc)} of proposals accepted. Posterior currently favours ${CLASSES[top]} (${pct(p[top])}).`;
+  if(H>0.6)return `Finished. The posterior remains spread (normalised entropy ${H.toFixed(2)}): the findings are compatible with more than one diagnosis, which is the signal to defer, review or refer.`;
+  const pr=priorNorm();const shift=pr[top]<0.3?` despite a prior of only ${pct(pr[top])}`:'';
+  return `Finished. Posterior concentrates on ${CLASSES[top]} (${pct(p[top])})${shift}; tolerance tightened to ${rec.eps.toFixed(3)}.`;
+}
+function updateStats(rec){$('sEps').textContent=rec.eps.toFixed(3);$('sAcc').textContent=pct(rec.acc);$('sSims').textContent=rec.n.toLocaleString();$('sEss').textContent=Math.round(rec.ess);}
+
+function doStep(){
+  const obs=xobs();if(!obs.some(Boolean)){$('msg').textContent='Tick at least one finding before running the sampler.';return false;}
+  if(!state.sampler)state.sampler=makeSampler(obs,priorNorm(),{...opts,seed:+$('seed').value||7});
+  const S=state.sampler;if(S.t>=opts.T)return false;
+  const rec=S.step();
+  if(rec.fail){$('msg').textContent=`No proposal reached tolerance ${rec.eps.toFixed(3)} within ${rec.n.toLocaleString()} simulations. Raise the minimum tolerance or the shrink quantile.`;stopRun();return false;}
+  $('logHead').textContent=`Iteration ${rec.t}: sample of proposals`;
+  $('log').innerHTML=rec.log.map(e=>entryHTML(e,obs)).join('');
+  $('popHead').textContent=`t = ${rec.t} of ${opts.T}`;
+  updateStats(rec);renderField(S);renderPost(rec.post,S);renderHist(S);
+  $('msg').textContent=message(S,rec);
+  setStage(S.t>=opts.T?6:5,S.t>=opts.T?5:4);
+  updateButtons();return S.t<opts.T;
+}
+function updateButtons(){const S=state.sampler;const done=S&&S.t>=opts.T;$('stepBtn').disabled=done||state.running;$('runBtn').disabled=done;$('runBtn').textContent=state.running?'Pause':'Run all iterations';}
+function stopRun(){state.running=false;clearTimeout(state.timer);updateButtons();}
+function run(){
+  if(state.running){stopRun();return;}
+  state.running=true;updateButtons();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick=()=>{if(!state.running)return;setStage(3,2);
+    state.timer=setTimeout(()=>{if(!state.running)return;setStage(4,3);
+      state.timer=setTimeout(()=>{if(!state.running)return;const more=doStep();if(more)state.timer=setTimeout(tick,reduce?0:500);else stopRun();},reduce?0:350);},reduce?0:350);};
+  tick();
+}
+function reset(){
+  stopRun();state.sampler=null;
+  renderPost(priorNorm());renderHist(null);$('field').innerHTML='';
+  ['sEps','sAcc','sSims','sEss'].forEach(id=>$(id).textContent='–');
+  $('popHead').textContent='Not started';$('logHead').textContent='Preview the simulator';
+  $('log').innerHTML='<div class="empty">Each iteration proposes diagnoses, asks the simulator for a matching description, and keeps the proposal if its description is close enough to the observed case. Draw a few example descriptions above, or press “Step one iteration”.</div>';
+  $('msg').textContent='Press “Step one iteration” to draw the first population from the prior.';
+  setStage(2,1);updateButtons();
+}
+$('stepBtn').addEventListener('click',()=>{stopRun();doStep();});
+$('runBtn').addEventListener('click',run);
+$('resetBtn').addEventListener('click',reset);
+$('legend').innerHTML=CLASSES.map((c,i)=>`<span><span class="sw" style="background:var(${COLV[i]})"></span>${c}</span>`).join('')+'<span>Fainter dots carry less weight</span>';
+
+buildPrior();buildCase();buildSettings();buildWho();reset();
+</script>
+</body>
+</html>
