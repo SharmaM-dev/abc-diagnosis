@@ -14,7 +14,7 @@ A language model is used as a simulator: given the name of a candidate diagnosis
 | `src/dsmc.py` | D-SMC: sequential Monte Carlo ABC over class-probability vectors (Dirichlet prior) |
 | `src/abi.py` | ABI: amortised Dirichlet posterior trained on simulations only |
 | `data/olb300/olb300.csv` | OLB-300: 300 expert-reviewed oral-lesion vignettes, 100 per class |
-| `experiments/prior_misspecification/` | Informative and misspecified priors on MultiCare (Supplementary Note 6) |
+| `experiments/prior_misspecification/` | Informative and misspecified priors on MultiCare (Supplementary Note 6): priors on the true diagnosis, a random wrong diagnosis or the look-alike; per-report posteriors in `results/` |
 | `experiments/common/` | Data loading and the M-SMC settings shared by the experiments |
 | `figures/` | Figure scripts in the style of the paper; `source_data/` holds the plotted values |
 | `docs/` | The interactive demonstrator, served with GitHub Pages |
@@ -51,7 +51,7 @@ python experiments/prior_misspecification/summarise.py           # summary.csv, 
 python figures/supp_fig3_prior.py                                # Supplementary Fig. 3
 ```
 
-`summary.csv` and `summary_per_simulator.csv` are included, so the figure can be reproduced without rerunning the sampler.
+The per-report posteriors (`results/`), the look-alike diagnosis of every report (`nearest_wrong_<simulator>.csv`) and the summaries are included, so the figure and tables can be reproduced without rerunning the sampler.
 
 ## Known issue
 
