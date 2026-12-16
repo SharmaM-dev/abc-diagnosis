@@ -1,8 +1,3 @@
-"""Summarise the MultiCare prior experiment (run_prior_msmc.py).
-
-Writes summary_per_simulator.csv, summary.csv (mean and range over the six simulators) and prints the summary.
-Posterior = importance-weighted final M-SMC population (columns p0..p6).
-"""
 import glob
 import os
 
@@ -28,7 +23,7 @@ def metrics(d, uni):
     correct = pred == y
     onehot = np.eye(K)[y]
     u_correct = uni.pred.to_numpy() == y
-    weak = uni.max_prob.to_numpy() < 0.9            # cases where the uniform-prior posterior was not near-certain
+    weak = uni.max_prob.to_numpy() < 0.9
     return dict(
         accuracy=correct.mean(),
         mean_p_true=pt.mean(),

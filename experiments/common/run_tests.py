@@ -1,23 +1,3 @@
-"""Where does posterior inference add to a centroid? Three offline tests.
-
-All methods use the same simulated embedding pools, a uniform class prior
-(unless stated) and no observed labels for tuning: the centroid temperature
-and kernel bandwidth are chosen on held-out *simulated* descriptions.
-
-Methods
-  centroid   softmax of cosine similarity to the class-mean embedding / T
-  kernel     class mean of exp(-rho / h) over the pool (smooth-kernel ABC)
-  abc_knn    adaptive-tolerance ABC: accept the K=100 closest simulations
-             (per-case tolerance), class rate = (count + 0.5) / (M + 1)
-
-Tests
-  0  in-distribution accuracy / Brier / ECE on the original label sets
-  1  unfamiliar inputs: OOD cases vs in-distribution cases (OLB, SD)
-  2  heterogeneous labels: merge several diagnoses into one label
-  3  prevalence priors on MultiCare
-
-Source files are opened read-only. No model or API calls.
-"""
 import glob
 import itertools
 import json
@@ -29,7 +9,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ROOT = os.environ.get("ABC_EMBEDDINGS", os.path.join(REPO, "data", "embeddings"))  # simulated and observed embeddings (not in the repository)
+ROOT = os.environ.get("ABC_EMBEDDINGS", os.path.join(REPO, "data", "embeddings"))
 ELIG = os.path.join(ROOT, "Multicare", "observed-source-group-eligibility.csv")
 OUT = os.path.dirname(os.path.abspath(__file__))
 SEED, K_ACCEPT = 20261009, 100
@@ -53,7 +33,6 @@ def pick(files, keys):
     return hits[0]
 
 
-# ---------------------------------------------------------------- metrics
 def lse(a, axis=1):
     m = a.max(axis=axis, keepdims=True)
     return (m + np.log(np.exp(a - m).sum(axis=axis, keepdims=True))).squeeze(axis)
@@ -82,12 +61,9 @@ def entropy_bits(logp):
     return -(p * np.where(p > 0, logp, 0)).sum(1) / np.log(2)
 
 
-# ---------------------------------------------------------------- methods
 class Bank:
-    """Balanced inference bank and synthetic-development split for one simulator."""
 
     def __init__(self, pools, groups=None):
-        # pools: list of arrays, one per original class; groups: class -> label id
         rng = np.random.default_rng(SEED)
         n = min(len(p) for p in pools)
         nb = int(0.8 * n)
@@ -132,13 +108,12 @@ class Bank:
                "kernel": self._kernel(z, self.h, logprior),
                "abc_knn": softmax_log(rate if logprior is None else rate + logprior)}
         topsims = np.take_along_axis(sims, top, axis=1)
-        fit = {"abc_tolerance_needed": 1.0 - topsims.min(1),      # per-case epsilon to accept K
+        fit = {"abc_tolerance_needed": 1.0 - topsims.min(1),
                "nearest_simulation_distance": 1.0 - sims.max(1),
                "centroid_distance": 1.0 - (z @ self.cent.T).max(1)}
         return out, fit
 
 
-# ---------------------------------------------------------------- data
 def load_olb():
     obs_dir = f"{ROOT}/OLB/observed_data/embeddings"
     keys = [("oscc", "squamous"), ("mucocele",), ("glossitis",)]
@@ -175,7 +150,7 @@ def load_multicare(models=("mistral", "med42")):
     keep = (elig.recommended_eligibility == "eligible for grouped split").to_numpy()
     y = meta.class_name.map({c: i for i, c in enumerate(names)}).to_numpy()
     pools = {}
-    for model in models:                      # one mixed-class embedding file and its CSV per simulator
+    for model in models:
         csv, = glob.glob(f"{ROOT}/Multicare/siumulated_data/CSV/{model}/*.csv")
         pkl, = glob.glob(f"{ROOT}/Multicare/siumulated_data/embeddings/{model}/*.pkl")
         m = pd.read_csv(csv, usecols=["class_name", "status"])
@@ -186,7 +161,6 @@ def load_multicare(models=("mistral", "med42")):
     return Z[keep], y[keep], pools, None, names
 
 
-# ---------------------------------------------------------------- tests
 def main():
     rows0, rows1, rows2, rows3 = [], [], [], []
     for ds, loader in [("OLB-300", load_olb), ("SD", load_sd), ("MultiCare", load_multicare)]:
@@ -199,7 +173,6 @@ def main():
             for meth, lp in pred.items():
                 rows0.append(dict(dataset=ds, simulator=model, method=meth, n=len(y), **metrics(lp, y)))
 
-            # Test 1: unfamiliar inputs
             if ood is not None:
                 pred_o, fit_o = bank.predict(ood)
                 lab = np.r_[np.zeros(len(y)), np.ones(len(ood))]
@@ -213,11 +186,10 @@ def main():
                                       auroc=roc_auc_score(lab, np.r_[fit[s], fit_o[s]]),
                                       mean_in=fit[s].mean(), mean_ood=fit_o[s].mean(), max_bits=np.nan))
 
-            # Test 2: heterogeneous labels (merge diagnoses into two labels)
             size = K // 2
             for combo in itertools.combinations(range(K), size):
                 if K % 2 == 0 and 0 not in combo:
-                    continue  # avoid counting complementary splits twice
+                    continue
                 groups = [0 if k in combo else 1 for k in range(K)]
                 b2 = Bank(P, groups)
                 yg = np.array(groups)[y]
@@ -226,7 +198,6 @@ def main():
                     rows2.append(dict(dataset=ds, simulator=model, method=meth, split="+".join(names[k] for k in combo),
                                       **metrics(lp, yg)))
 
-            # Test 3: prevalence prior (MultiCare is strongly imbalanced)
             if ds == "MultiCare":
                 prev = np.bincount(y, minlength=K) / len(y)
                 pp, _ = bank.predict(Z, np.log(prev))

@@ -1,20 +1,18 @@
-"""Shared figure style for the manuscript: 180 mm double-column width, Helvetica 5-7 pt, vector output."""
 import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)                       # repository root
+ROOT = os.path.dirname(HERE)
 FIG = os.path.join(HERE, "output")
 SRC = os.path.join(HERE, "source_data")
 os.makedirs(SRC, exist_ok=True)
 os.makedirs(FIG, exist_ok=True)
 
 MM = 1 / 25.4
-W2 = 180 * MM                                      # double-column width
+W2 = 180 * MM
 
-# palette (colour-blind safe)
 C = dict(ours="#1F5FA8", ours_light="#A9C6E8", abi="#3A9AB2", dsmc="#6C8EBF",
          proto="#8C8C8C", oracle="#E69F00", out="#D55E00", inp="#9A9A9A",
          ml="#7A7A7A", ep="#B5838D", pe="#9C89B8", ef="#6B9080",

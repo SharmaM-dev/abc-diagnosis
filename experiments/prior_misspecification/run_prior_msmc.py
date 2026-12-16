@@ -1,23 +1,3 @@
-"""Prior experiment on MultiCare with M-SMC.
-
-For every case report the M-SMC prior is one of
-  uniform          1/K for every diagnosis
-  true_r<r>        diffuse prior peaked on the true diagnosis: weight r on it, 1 on each other diagnosis, normalised
-  wrong_r<r>       the same prior (same entropy) peaked on a wrong diagnosis drawn at random for that report
-                   (one fixed draw per report, seed 2026, shared by all r; saved in wrong_class.csv)
-  near_r<r>        the same prior peaked on the nearest wrong diagnosis (the look-alike): for each report and simulator,
-                   the wrong diagnosis whose N_NEAR closest cached simulations have the smallest mean cosine distance to
-                   the case (saved in nearest_wrong_<simulator>.csv)
-with r in R_VALUES. For K = 7, r = 1.5, 2, 4, 9 put 0.20, 0.25, 0.40, 0.60 on the peaked diagnosis (uniform: 0.14).
-
-Everything else follows the main results: observed embeddings of the clean MultiCare texts with remaining diagnosis
-names masked (multicare-clean, variant names_masked), all cached simulations of each of the six simulators, pyabc
-sampler with 100 particles and 3 populations, cosine distance, discrete jump kernel with p_stay 0.5, one fresh
-cached simulation per proposal.
-
-Usage:   python run_prior_msmc.py [n_workers]
-Output:  results/msmc_<setting>_<simulator>.csv (one row per case report), wrong_class.csv
-"""
 import logging
 import os
 import sys
@@ -54,8 +34,7 @@ def wrong_classes(y):
 
 
 def nearest_wrong(Z, y, pools):
-    """Per case: wrong diagnosis whose N_NEAR nearest simulations have the smallest mean cosine distance."""
-    D = np.stack([np.sort(1.0 - Z @ P.T, axis=1)[:, :N_NEAR].mean(1) for P in pools], axis=1)   # cases x K
+    D = np.stack([np.sort(1.0 - Z @ P.T, axis=1)[:, :N_NEAR].mean(1) for P in pools], axis=1)
     D[np.arange(len(y)), y] = np.inf
     return D.argmin(1), D
 

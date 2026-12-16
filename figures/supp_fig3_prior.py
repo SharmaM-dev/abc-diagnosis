@@ -1,8 +1,3 @@
-"""Supplementary Fig. 3: M-SMC with informative and misspecified priors on MultiCare (669 case reports, six simulators).
-The prior places weight r on one diagnosis and 1 on each of the other six (r = 1.5, 2, 4, 9; prior mass 0.20-0.60 on the
-favoured diagnosis). The favoured diagnosis is the true diagnosis, a wrong diagnosis drawn at random for each report, or the
-look-alike: the wrong diagnosis whose ten nearest simulations lie closest to the case (per report and simulator).
-Posterior = importance-weighted final M-SMC population. Thin lines are individual simulators."""
 import os
 import numpy as np
 import pandas as pd
@@ -25,7 +20,6 @@ per["prior_mass"] = per.r / (per.r + K - 1)
 per["x"] = np.log(per.r)
 uni = per[per.peak == "uniform"]
 PEAKS = ("true", "wrong", "near")
-# under the uniform prior, the posterior on the look-alike (not on the random wrong diagnosis) is the reference for "near"
 look0 = {}
 for m in uni.simulator:
     u = pd.read_csv(os.path.join(PRI, "results", f"msmc_uniform_{m}.csv")).sort_values("observed_row")
@@ -129,7 +123,6 @@ ax.set_ylim(0, 60)
 ax.set_ylabel("Reports changed (%)")
 panel(ax, "e", dx=-0.32, dy=1.06)
 
-# fixed canvas (180 mm): the tight bbox clips the last x-axis label with this layout
 for ext in ("pdf", "png"):
     fig.savefig(os.path.join(FIG, f"supp_fig3_prior.{ext}"), bbox_inches=None)
 plt.close(fig)

@@ -1,0 +1,14 @@
+{
+  "title": "abc-diagnosis: simulation-based Bayesian inference for diagnosis with language models",
+  "upload_type": "software",
+  "description": "Code for the paper <i>Towards clinician-like diagnostic reasoning through simulation-based Bayesian inference</i>. A language model is used as a simulator of patient descriptions for each candidate diagnosis, and approximate Bayesian computation weights each candidate by an explicit prior and by how often its simulated descriptions fall close to the observed case in a text-embedding space. The repository contains the three samplers (M-SMC, D-SMC and ABI), the OLB-300 benchmark, the prior experiment and an interactive demonstrator.",
+  "creators": [
+    {"name": "Sharma, Mridul", "affiliation": "McGill University"},
+    {"name": "Madathil, Sreenath", "affiliation": "McGill University"}
+  ],
+  "license": "MIT",
+  "keywords": ["approximate Bayesian computation", "simulation-based inference", "clinical text classification", "large language models", "diagnostic uncertainty"],
+  "related_identifiers": [
+    {"identifier": "arXiv:2509.19375", "relation": "isSupplementTo", "scheme": "arxiv"}
+  ]
+}

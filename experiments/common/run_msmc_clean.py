@@ -1,14 +1,3 @@
-"""M-SMC on all 669 MultiCare case reports with the settings of the main results (pyabc sampler, 100 particles,
-3 populations, uniform prior, cosine distance, discrete jump kernel with p_stay 0.5, one fresh cached simulation per
-proposal, all cached simulations of each simulator), for one of three sets of observed embeddings:
-
-  stored        the embeddings file used for the published MultiCare results
-  as_published  the same case texts embedded again (multicare_clean_texts_embeddings.npy)
-  names_masked  as_published, with the reports whose remaining diagnosis names were masked replaced by their masked version
-
-Usage:  python run_msmc_clean.py stored | as_published | names_masked
-Output: results/msmc_<variant>_<simulator>.csv (one row per case report)
-"""
 import logging
 import os
 import sys

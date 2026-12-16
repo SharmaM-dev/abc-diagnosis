@@ -1,4 +1,3 @@
-
 import argparse
 import glob
 import os
@@ -15,8 +14,6 @@ from pyabc.sampler import SingleCoreSampler
 from scipy.stats import multinomial
 
 
-
-# Shared helpers
 OLB_CLASSES = ["OSCC", "atrophic_glossitis", "oral_mucocele"]
 
 
@@ -38,10 +35,6 @@ def ensure_dir(path: str):
 
 
 def find_class_file(data_dir: str, cls: str, kind: str) -> str:
-    """Locate the embedding file for a class; kind is 'generated' or 'patient'.
-
-    Matching is case-insensitive and treats spaces and underscores alike.
-    """
     suffix = {
         "generated": "generated_data_embeddings.pkl",
         "patient": "patient_desc_embeddings.pkl",
@@ -65,7 +58,6 @@ def find_class_file(data_dir: str, cls: str, kind: str) -> str:
 
 
 def load_class_embeddings(data_dir: str, classes):
-    """Return (generated_pools, observed) dictionaries keyed by class name."""
     generated, observed = {}, {}
     for c in classes:
         with open(find_class_file(data_dir, c, "generated"), "rb") as f:
@@ -91,14 +83,12 @@ def entropy_bits(p) -> float:
 
 
 def multiclass_brier(y_true, P) -> float:
-    """Mean over cases of sum_k (p_k - 1[y = k])^2."""
     P = np.asarray(P, dtype=float)
     onehot = np.eye(P.shape[1])[np.asarray(y_true, dtype=int)]
     return float(np.mean(np.sum((P - onehot) ** 2, axis=1)))
 
 
 def top_label_ece(y_true, P, n_bins: int = 10) -> float:
-    """Top-label ECE with equal-width bins; the first bin is closed on both ends."""
     P = np.asarray(P, dtype=float)
     y_true = np.asarray(y_true, dtype=int)
     conf = P.max(axis=1)
@@ -114,7 +104,6 @@ def top_label_ece(y_true, P, n_bins: int = 10) -> float:
 
 
 def evaluate(y_true, P, class_names, n_bins: int = 10) -> pd.DataFrame:
-    """Accuracy, macro-F1, multiclass Brier, top-label ECE, OvR AUROC, mean entropy."""
     from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 
     P = np.clip(np.asarray(P, dtype=float), 1e-15, 1.0)
@@ -139,7 +128,6 @@ def evaluate(y_true, P, class_names, n_bins: int = 10) -> pd.DataFrame:
 
 
 class CategoricalPrior(DistributionBase):
-    """Categorical prior over class indices; uniform unless probs are given."""
 
     def __init__(self, probs):
         self.probs = np.asarray(probs, dtype=float) / np.sum(probs)
@@ -153,12 +141,6 @@ class CategoricalPrior(DistributionBase):
 
 
 class PoolSimulator:
-    """Draws cached simulated embeddings for a proposed class.
-
-    'without_replacement' walks through each class pool in order, so every
-    simulation within a case is a fresh description; the position is reset
-    at the start of each case. 'with_replacement' samples uniformly.
-    """
 
     def __init__(self, pools, classes, mode="without_replacement"):
         self.pools, self.classes, self.mode = pools, list(classes), mode
