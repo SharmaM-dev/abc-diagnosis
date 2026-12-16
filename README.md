@@ -1,6 +1,6 @@
 # Simulation-based Bayesian inference for diagnosis with language models
 
-Code, data and an interactive demonstrator for *Towards clinician-like diagnostic reasoning through simulation-based Bayesian inference* (Mridul Sharma and Sreenath Madathil).
+Code, data and an interactive demonstrator for *Language models as simulators for Bayesian diagnostic inference that updates with clinical evidence* (Mridul Sharma and Sreenath Madathil).
 
 A language model is used as a simulator: given the name of a candidate diagnosis, it writes descriptions of patients with that diagnosis. Approximate Bayesian computation (ABC) then weights each candidate by an explicit prior and by how often its simulated descriptions fall close to the observed case in a text-embedding space. The result is a posterior over the diagnostic panel, and the acceptance tolerance measures how well the best candidate fits the case.
 
